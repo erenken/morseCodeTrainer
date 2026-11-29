@@ -13,6 +13,7 @@ let now = 0,
 	video,
 	lamp,
 	denied,
+	audioClockStalled,
 	resumeGate,
 	streamGate;
 const documentEvents = {};
@@ -39,6 +40,7 @@ beforeEach(() => {
 	calls = [];
 	nodes = [];
 	denied = false;
+	audioClockStalled = false;
 	resumeGate = null;
 	streamGate = null;
 	globalThis.setTimeout = (fn, delay) => {
@@ -105,7 +107,7 @@ beforeEach(() => {
 	});
 	globalThis.AudioContext = class {
 		get currentTime() {
-			return now / 1000;
+			return audioClockStalled ? 0 : now / 1000;
 		}
 		sampleRate = 48000;
 		destination = {};
@@ -219,6 +221,28 @@ test("schedules tones on the audio clock and flashes only during signal segments
 	assert.equal(nodes[0].stopped, true);
 });
 
+test("screen light keeps pulsing when the audio clock is stalled", async () => {
+	audioClockStalled = true;
+	const playing = media.play(
+		[
+			{ isOn: true, durationMilliseconds: 100 },
+			{ isOn: false, durationMilliseconds: 100 },
+		],
+		true,
+		true,
+		600,
+		0.2,
+	);
+	await settle();
+	await advance(100);
+	assert.equal(lamp.lit, true);
+	assert.equal(calls[0][1], 0.08);
+	await advance(100);
+	assert.equal(lamp.lit, false);
+	await advance(200);
+	await playing;
+});
+
 test("light-only playback and manual cancellation clean up timers", async () => {
 	const playing = media.play(
 		[{ isOn: true, durationMilliseconds: 1000 }],
@@ -234,6 +258,36 @@ test("light-only playback and manual cancellation clean up timers", async () => 
 	assert.equal(timers.size, 0);
 	assert.equal(lamp.lit, false);
 	assert.equal(nodes.length, 0);
+});
+
+test("native flashlight follows Morse pulses and turns off when playback stops", async () => {
+	const torchEvents = [];
+	const native = {
+		invokeMethodAsync: async (method, enabled, generation) => {
+			torchEvents.push([method, enabled, generation]);
+		},
+	};
+	const playing = media.play(
+		[
+			{ isOn: true, durationMilliseconds: 200 },
+			{ isOn: false, durationMilliseconds: 200 },
+		],
+		false,
+		false,
+		600,
+		0.2,
+		true,
+		native,
+		7,
+	);
+	await advance(100);
+	assert.deepEqual(torchEvents, [["SetFlashlight", true, 7]]);
+	media.stopPlayback();
+	await playing;
+	assert.deepEqual(torchEvents, [
+		["SetFlashlight", true, 7],
+		["SetFlashlight", false, 7],
+	]);
 });
 
 test("stop during audio startup prevents delayed playback", async () => {

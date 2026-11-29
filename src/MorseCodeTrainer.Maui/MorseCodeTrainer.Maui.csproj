@@ -10,13 +10,18 @@
 		<ApplicationTitle>Morse Code Trainer</ApplicationTitle>
 		<ApplicationId>com.mynoc.morsecodetrainer</ApplicationId>
 		<ApplicationDisplayVersion>0.1.0</ApplicationDisplayVersion>
-		<ApplicationVersion>1</ApplicationVersion>
+		<ApplicationVersion>2</ApplicationVersion>
 		<WindowsPackageType>None</WindowsPackageType>
 		<!-- Current stable release and two preceding major releases; reviewed 2026-10-17. See README. -->
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">18.0</SupportedOSPlatformVersion>
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">35.0</SupportedOSPlatformVersion>
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.26100.0</SupportedOSPlatformVersion>
 		<TargetPlatformMinVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.26100.0</TargetPlatformMinVersion>
+	</PropertyGroup>
+	<PropertyGroup Condition="'$(TargetFramework)'=='net11.0-ios' and '$(Configuration)'=='Release'">
+		<ProvisioningType>manual</ProvisioningType>
+		<CodesignKey>Apple Distribution: Demiurge Software LLC (8ZAFN8A37X)</CodesignKey>
+		<CodesignProvision>Morse Code Trainer App Store</CodesignProvision>
 	</PropertyGroup>
 	<ItemGroup>
 		<MauiIcon Include="Resources/AppIcon/appicon.svg" ForegroundFile="Resources/AppIcon/appiconfg.svg" Color="#080d18" />

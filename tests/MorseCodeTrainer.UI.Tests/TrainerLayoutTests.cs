@@ -51,7 +51,7 @@ public sealed class TrainerLayoutTests
 			StringAssert.Contains(html, "18 WPM");
 			StringAssert.Contains(html, "750 Hz");
 			StringAssert.Contains(html, "40%");
-			StringAssert.Contains(html, "checked /> Screen light");
+			StringAssert.Contains(html, "checked /> Light");
 			Assert.IsFalse(html.Contains("checked /> Sound", StringComparison.Ordinal));
 		}
 	}

@@ -26,28 +26,31 @@ export function stopPlayback() {
 		node.disconnect();
 	}
 	current.gain?.disconnect();
+	if (current.flashlight && current.callback)
+		current.callback.invokeMethodAsync("SetFlashlight", false, current.generation).catch(() => {});
 	document
 		.getElementById("signal-lamp")
 		?.classList.remove("lit", "transmitting");
 	current.resolve();
 }
 
-export async function play(segments, sound, light, frequency, volume) {
+export async function play(segments, sound, light, frequency, volume, flashlight = false, callback = null, requestGeneration = 0) {
 	stopPlayback();
-	const generation = playbackGeneration;
+	const runGeneration = playbackGeneration;
 	const context = sound ? await audioContext() : null;
-	if (generation !== playbackGeneration) return;
-	const start = context
-		? context.currentTime + 0.08
-		: performance.now() / 1000 + 0.08;
-	const clock = () =>
-		context ? context.currentTime : performance.now() / 1000;
+	if (runGeneration !== playbackGeneration) return;
+	const start = performance.now() / 1000 + 0.08;
+	const audioStart = context ? context.currentTime + 0.08 : null;
 	const state = {
 		nodes: [],
 		frame: 0,
 		timeout: 0,
 		resolve: () => {},
 		gain: null,
+		flashlight,
+		callback,
+		generation: requestGeneration,
+		flashlightOn: false,
 	};
 	playback = state;
 	if (light)
@@ -73,15 +76,15 @@ export async function play(segments, sound, light, frequency, volume) {
 		state.nodes.push(oscillator);
 		// Use the audio clock for tones; animation/timer jitter cannot stretch a dot.
 		for (const segment of timeline.filter((s) => s.on)) {
-			const on = start + segment.start;
-			const off = start + segment.end;
+			const on = audioStart + segment.start;
+			const off = audioStart + segment.end;
 			gain.gain.setValueAtTime(0, on);
 			gain.gain.linearRampToValueAtTime(volume, on + 0.004);
 			gain.gain.setValueAtTime(volume, Math.max(on + 0.004, off - 0.004));
 			gain.gain.linearRampToValueAtTime(0, off);
 		}
-		oscillator.start(start);
-		oscillator.stop(start + offset + 0.01);
+		oscillator.start(audioStart);
+		oscillator.stop(audioStart + offset + 0.01);
 	}
 	await new Promise((resolve) => {
 		state.resolve = resolve;
@@ -89,9 +92,14 @@ export async function play(segments, sound, light, frequency, volume) {
 		let index = 0;
 		const animate = () => {
 			if (playback !== state) return;
-			const elapsed = clock() - start;
+			const elapsed = performance.now() / 1000 - start;
 			while (index < timeline.length && elapsed >= timeline[index].end)
 				index++;
+			const flashlightOn = Boolean(flashlight && elapsed >= 0 && timeline[index]?.on);
+			if (flashlightOn !== state.flashlightOn) {
+				state.flashlightOn = flashlightOn;
+				callback?.invokeMethodAsync("SetFlashlight", flashlightOn, requestGeneration).catch(() => {});
+			}
 			lamp?.classList.toggle(
 				"lit",
 				Boolean(light && elapsed >= 0 && timeline[index]?.on),

@@ -63,7 +63,7 @@
 						{
 							<div class="panel-heading"><span class="eyebrow">02 / CREATE A SIGNAL</span><span class="pill">Text ↔ Morse</span></div>
 							<h2>Give your message a voice.</h2><p>Convert text or read dots and dashes. Use spaces between letters and / between words.</p>
-							<label>Conversion<select @bind="_conversion"><option value="encode">Text → Morse</option><option value="decode">Morse → Text</option></select></label>
+							<label>Conversion<select value="@_conversion" @onchange="ChangeConversion"><option value="encode">Text → Morse</option><option value="decode">Morse → Text</option></select></label>
 							<label>Message<textarea rows="5" maxlength="500" @bind="_message" placeholder="Enter text or Morse…"></textarea></label>
 							<div class="button-row"><button class="primary" @onclick="ConvertMessage">Convert</button><button disabled="@Busy" @onclick="PlayMessage">▶ Convert & play</button></div>
 							<div class="translation-output" aria-live="polite"><span class="eyebrow">TRANSLATION</span><p>@_translated</p></div>
@@ -102,14 +102,19 @@
 					<aside class="control-panel">
 						<div class="panel-heading"><span class="eyebrow">SIGNAL SETTINGS</span><span class="settings-icon">≋</span></div>
 						<div id="signal-lamp" class="signal-lamp" aria-label="Morse signal light"><div class="lamp-center">• − •</div><span>@(_playing ? "SIGNAL IN PROGRESS" : "SIGNAL PREVIEW")</span></div>
-						<fieldset disabled="@Busy"><legend>Output</legend><div class="output-options"><label><input type="checkbox" @bind="Settings.Sound" /> Sound</label><label><input type="checkbox" @bind="Settings.Light" /> Screen light</label></div>
+						<fieldset disabled="@Busy"><legend>Output</legend><div class="output-options"><label><input type="checkbox" @bind="Settings.Sound" /> Sound</label><label><input type="checkbox" @bind="Settings.Light" /> Light</label></div>
+						@if (Media.CanFlashlight)
+						{
+							<label>Light source<select @bind="Settings.UseFlashlight"><option value="false">Screen light</option><option value="true">Camera flashlight</option></select></label>
+							<p class="hint">The rear camera LED flashes with the signal. Start at a slower speed for clearer flashes.</p>
+						}
 						<label>Character speed <span>@Settings.WordsPerMinute WPM</span><input type="range" min="5" max="40" @bind="Settings.WordsPerMinute" @bind:after="Settings.ClampEffectiveSpeed" /></label>
 						<label>Effective speed <span>@Settings.EffectiveWordsPerMinute WPM</span><input type="range" min="5" max="@Settings.WordsPerMinute" @bind="Settings.EffectiveWordsPerMinute" /></label>
 						<p class="hint">Lower effective speed adds space between letters without slowing their rhythm.</p>
 						<label>Tone <span>@Settings.Frequency Hz</span><input type="range" min="200" max="1500" step="25" @bind="Settings.Frequency" /></label>
 						<label>Volume <span>@((Settings.Volume * 100).ToString("0"))%</span><input type="range" min="0" max="0.6" step="0.01" @bind="Settings.Volume" /></label></fieldset>
 						<button class="stop-button" disabled="@(!_playing)" @onclick="StopPlayback">■ Stop playback</button>
-						<p class="hint light-note">Screen light flashes only when selected. Use sound if you’re sensitive to flashing light.</p>
+						<p class="hint light-note">The selected light output flashes with the signal. Use sound if you’re sensitive to flashing light.</p>
 					</aside>
 				</div>
 			}
@@ -162,12 +167,25 @@
 		try { _translated = _conversion == "decode" ? Codec.Decode(_message) : Codec.Encode(_message); _error = null; }
 		catch (Exception ex) { _translated = ""; ShowError(ex, "Couldn't convert this message. Check the conversion direction and your message, then try again."); }
 	}
+	private void ChangeConversion(ChangeEventArgs e)
+	{
+		var direction = e.Value?.ToString();
+		if (direction is not ("encode" or "decode") || direction == _conversion) return;
+		try
+		{
+			_message = TranslationMessage.ForDirection(Codec, _message, direction);
+			_conversion = direction;
+			_translated = "";
+			_error = null;
+		}
+		catch (Exception ex) { ShowError(ex, "Couldn't switch conversion direction. Check the message and try again."); }
+	}
 	private async Task PlayMessage() { ConvertMessage(); if (_error is null) await Play(_conversion == "decode" ? _translated : _message); }
 	private async Task Play(string text)
 	{
 		if (Busy) return;
 		_playing = true; _error = null;
-		try { await Media.PlayAsync(Transmission.Create(text, new(Settings.WordsPerMinute, Settings.EffectiveWordsPerMinute)), Settings.Sound, Settings.Light, Settings.Frequency, Settings.Volume); }
+		try { await Media.PlayAsync(Transmission.Create(text, new(Settings.WordsPerMinute, Settings.EffectiveWordsPerMinute)), Settings.Sound, Settings.Light && !Settings.UseFlashlight, Settings.Frequency, Settings.Volume, Settings.Light && Settings.UseFlashlight); }
 		catch (Exception ex) { ShowError(ex, "Couldn't play the signal. Check your sound settings and try again."); }
 		finally { _playing = false; }
 	}
