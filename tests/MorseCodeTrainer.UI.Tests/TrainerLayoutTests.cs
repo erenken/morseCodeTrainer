@@ -93,9 +93,21 @@ public sealed class TrainerLayoutTests
 		});
 	}
 
-	private static async Task<string> RenderAsync(Dictionary<string, object?> parameters)
+	[TestMethod]
+	[DataRow(false, "false", "Screen light")]
+	[DataRow(true, "true", "Camera flashlight")]
+	public async Task LightSourceSelectShowsTheSharedSetting(bool useFlashlight, string value, string label)
 	{
-		await using var provider = CreateServices();
+		var html = await RenderAsync(new()
+		{
+			[nameof(Trainer.Settings)] = new SignalSettings { UseFlashlight = useFlashlight }
+		}, flashlightAvailable: true);
+		StringAssert.Contains(html, $"<option value=\"{value}\" selected>{label}</option>");
+	}
+
+	private static async Task<string> RenderAsync(Dictionary<string, object?> parameters, bool flashlightAvailable = false)
+	{
+		await using var provider = CreateServices(flashlightAvailable);
 		await using var renderer = new HtmlRenderer(provider, provider.GetRequiredService<ILoggerFactory>());
 		return await renderer.Dispatcher.InvokeAsync(async () =>
 		{
@@ -104,12 +116,18 @@ public sealed class TrainerLayoutTests
 		});
 	}
 
-	private static ServiceProvider CreateServices()
+	private static ServiceProvider CreateServices(bool flashlightAvailable = false)
 	{
 		var services = new ServiceCollection();
 		services.AddSingleton<ILoggerFactory>(NullLoggerFactory.Instance);
 		services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
 		services.AddSingleton(Substitute.For<IJSRuntime>());
+		if (flashlightAvailable)
+		{
+			var flashlight = Substitute.For<INativeSignalFlashlight>();
+			flashlight.IsAvailable.Returns(true);
+			services.AddSingleton(flashlight);
+		}
 		services.AddMorseTrainer();
 		return services.BuildServiceProvider();
 	}

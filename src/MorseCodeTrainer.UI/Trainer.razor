@@ -105,7 +105,7 @@
 						<fieldset disabled="@Busy"><legend>Output</legend><div class="output-options"><label><input type="checkbox" @bind="Settings.Sound" /> Sound</label><label><input type="checkbox" @bind="Settings.Light" /> Light</label></div>
 						@if (Media.CanFlashlight)
 						{
-							<label>Light source<select @bind="Settings.UseFlashlight"><option value="false">Screen light</option><option value="true">Camera flashlight</option></select></label>
+							<label>Light source<select @bind="LightSource"><option value="false">Screen light</option><option value="true">Camera flashlight</option></select></label>
 							<p class="hint">The rear camera LED flashes with the signal. Start at a slower speed for clearer flashes.</p>
 						}
 						<label>Character speed <span>@Settings.WordsPerMinute WPM</span><input type="range" min="5" max="40" @bind="Settings.WordsPerMinute" @bind:after="Settings.ClampEffectiveSpeed" /></label>
@@ -137,6 +137,12 @@
 	private CaptureKind _captureKind;
 	private TrainingResult? _result;
 	private bool Busy => _playing || _starting || Media.IsCapturing;
+	// A select must bind a string that exactly matches one of its option values.
+	private string LightSource
+	{
+		get => Settings.UseFlashlight ? "true" : "false";
+		set => Settings.UseFlashlight = value == "true";
+	}
 	private string Heading => _tab switch { "Translate" => "Make yourself heard.", "Receive" => "Catch the signal.", "Reference" => "Know the code.", "About" => "About Morse Code Trainer", _ => "A rhythm worth learning." };
 	private string Description => _tab switch { "Translate" => "Turn a thought into dots, dashes, sound, and light.", "Receive" => "Decode Morse from the world around you, in real time.", "Reference" => "Your field guide to International Morse code.", "About" => "A myNOC LLC application for learning the universal language of dots and dashes.", _ => "Build your Morse skills, one sound and one flash at a time." };
 	private static string TabIcon(string tab) => tab switch { "Practice" => "◉", "Translate" => "⇄", "Receive" => "⌁", "About" => "ⓘ", _ => "▦" };
