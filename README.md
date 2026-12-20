@@ -85,7 +85,7 @@ JavaScript media lifecycle tests use Node's built-in test runner. PowerShell tes
 ## Prerequisites
 
 - .NET **11**, SDK `11.0.100`, pinned in `global.json`. Prerelease SDKs are disabled; ASP.NET Core
-  packages use stable `11.0.0` and MAUI packages use `11.0.10`.
+  packages use stable `11.0.1` and MAUI packages use `11.0.10`.
 - MAUI workload set `11.0.100.1` when developing native apps. Visual Studio-managed workloads can
   also supply the corresponding stable packs.
 - Windows: Windows SDK and WebView2 runtime; Android: JDK 21 and Android SDK API 37 supplied by the
@@ -246,7 +246,7 @@ commits, or releases are created by this scaffold.
   Bicep validation have already passed on the required up-to-date PR and are not repeated.
   Successful builds create a GitHub prerelease and supply the SPA artifact for Azure deployment.
   Re-running an existing version keeps its assets unchanged.
-- Releases are marked prerelease while .NET 11 is RC. Windows is an unpackaged build; Android output
+- GitHub marks these builds as prereleases. Windows is an unpackaged build. Android output
   is a development APK; iOS output is an unsigned simulator build. Store-ready MSIX/AAB/IPA
   distribution needs signing identities, provisioning, and store configuration. No signing
   credentials are embedded.
