@@ -29,4 +29,4 @@ jobs:
         with:
           node-version: '24'
       - name: Lint Markdown including GitHub instructions
-        run: npx --yes markdownlint-cli2@0.25.0 '**/*.md' '.github/**/*.md' '!node_modules' '!**/node_modules/**'
+        run: npx --yes markdownlint-cli2@0.25.0 '**/*.md' '.github/**/*.md' '!node_modules' '!**/node_modules/**' '!artifacts/appstore-assets/**'
