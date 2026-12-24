@@ -27,7 +27,7 @@ export function stopPlayback() {
 	}
 	current.gain?.disconnect();
 	for (const timer of current.flashlightTimers) clearTimeout(timer);
-	if (current.flashlight && current.callback) {
+	if (current.flashlight && current.callback && current.flashlightOn) {
 		current.flashlightQueue = current.flashlightQueue
 			.then(() => current.callback.invokeMethodAsync("SetFlashlight", false, current.generation))
 			.catch(() => {});

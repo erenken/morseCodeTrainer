@@ -290,6 +290,33 @@ test("native flashlight follows Morse pulses and turns off when playback stops",
 	]);
 });
 
+test("native flashlight turns off when the final signal segment ends", async () => {
+	const torchEvents = [];
+	const native = {
+		async invokeMethodAsync(method, enabled, generation) {
+			torchEvents.push([method, enabled, generation]);
+		},
+	};
+	const playing = media.play(
+		[{ isOn: true, durationMilliseconds: 200 }],
+		false,
+		false,
+		600,
+		0.2,
+		true,
+		native,
+		9,
+	);
+	await advance(100);
+	assert.deepEqual(torchEvents, [["SetFlashlight", true, 9]]);
+	await advance(300);
+	await playing;
+	assert.deepEqual(torchEvents, [
+		["SetFlashlight", true, 9],
+		["SetFlashlight", false, 9],
+	]);
+});
+
 test("stop during audio startup prevents delayed playback", async () => {
 	let resume;
 	resumeGate = new Promise((resolve) => (resume = resolve));
