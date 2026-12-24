@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="456" height="456" viewBox="0 0 456 456">
+  <title>Morse Code Trainer</title>
+  <desc>Amber Morse dot and dash with cyan radio waves on a deep navy field.</desc>
+  <rect width="456" height="456" fill="#080d18"/>
+  <circle cx="228" cy="228" r="178" fill="#0d1728"/>
+  <circle cx="228" cy="228" r="151" fill="none" stroke="#192941" stroke-width="2"/>
+  <g fill="#ff9b42">
+    <circle cx="110" cy="228" r="32"/>
+    <rect x="170" y="196" width="124" height="64" rx="32"/>
+  </g>
+  <g fill="#ffd4a8" opacity="0.88">
+    <circle cx="100" cy="216" r="6"/>
+    <rect x="190" y="205" width="66" height="6" rx="3"/>
+  </g>
+  <g fill="none" stroke="#42dfff" stroke-linecap="round">
+    <path d="M318 202 Q348 228 318 254" stroke-width="10"/>
+    <path d="M331 182 Q371 228 331 274" stroke-width="8" opacity="0.68"/>
+  </g>
+</svg>

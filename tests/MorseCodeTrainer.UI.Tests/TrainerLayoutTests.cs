@@ -18,6 +18,7 @@ public sealed class TrainerLayoutTests
 	[DataRow("Translate", "Give your message a voice.")]
 	[DataRow("Receive", "message in the noise.")]
 	[DataRow("Reference", "Every character has a rhythm.")]
+	[DataRow("Settings", "SIGNAL SETTINGS")]
 	[DataRow("About", "myNOC LLC")]
 	public async Task NativeTabsRenderTheirSectionWithoutDuplicateWebNavigation(string section, string content)
 	{
@@ -29,9 +30,16 @@ public sealed class TrainerLayoutTests
 	}
 
 	[TestMethod]
+	public async Task AboutShowsTheSharedApplicationVersion()
+	{
+		var html = await RenderAsync(new() { [nameof(Trainer.InitialTab)] = "About" });
+		StringAssert.Contains(html, "Version 0.1.0");
+	}
+
+	[TestMethod]
 	public async Task BrowserKeepsNavigationAndUsesDefaultSignalSettings()
 	{
-		var html = await RenderAsync(new());
+		var html = await RenderAsync(new() { [nameof(Trainer.InitialTab)] = "Settings" });
 		StringAssert.Contains(html, "Main navigation");
 		StringAssert.Contains(html, "15 WPM");
 		StringAssert.Contains(html, "12 WPM");
@@ -44,16 +52,13 @@ public sealed class TrainerLayoutTests
 	public async Task TabsUseTheSameSignalSettingsAfterAnotherTabChangesThem()
 	{
 		var settings = new SignalSettings { WordsPerMinute = 24, EffectiveWordsPerMinute = 18, Frequency = 750, Volume = 0.4, Sound = false, Light = true };
-		foreach (var section in new[] { "Practice", "Translate", "Receive", "Reference" })
-		{
-			var html = await RenderAsync(new() { [nameof(Trainer.InitialTab)] = section, [nameof(Trainer.Settings)] = settings });
-			StringAssert.Contains(html, "24 WPM");
-			StringAssert.Contains(html, "18 WPM");
-			StringAssert.Contains(html, "750 Hz");
-			StringAssert.Contains(html, "40%");
-			StringAssert.Contains(html, "checked /> Screen light");
-			Assert.IsFalse(html.Contains("checked /> Sound", StringComparison.Ordinal));
-		}
+		var html = await RenderAsync(new() { [nameof(Trainer.InitialTab)] = "Settings", [nameof(Trainer.Settings)] = settings });
+		StringAssert.Contains(html, "24 WPM");
+		StringAssert.Contains(html, "18 WPM");
+		StringAssert.Contains(html, "750 Hz");
+		StringAssert.Contains(html, "40%");
+		StringAssert.Contains(html, "checked /> Light");
+		Assert.IsFalse(html.Contains("checked /> Sound", StringComparison.Ordinal));
 	}
 
 	[TestMethod]
@@ -79,7 +84,7 @@ public sealed class TrainerLayoutTests
 		{
 			var output = await renderer.RenderComponentAsync<Trainer>(ParameterView.FromDictionary(new Dictionary<string, object?>
 			{
-				[nameof(Trainer.InitialTab)] = "Translate",
+				[nameof(Trainer.InitialTab)] = "Settings",
 				[nameof(Trainer.Settings)] = settings
 			}));
 			StringAssert.Contains(output.ToHtmlString(), "15 WPM");
@@ -89,13 +94,27 @@ public sealed class TrainerLayoutTests
 			var refreshed = output.ToHtmlString();
 			StringAssert.Contains(refreshed, "24 WPM");
 			StringAssert.Contains(refreshed, "750 Hz");
-			StringAssert.Contains(refreshed, "Give your message a voice.");
+			StringAssert.Contains(refreshed, "Tune your signal.");
 		});
 	}
 
-	private static async Task<string> RenderAsync(Dictionary<string, object?> parameters)
+	[TestMethod]
+	[DataRow(false, "screen", "Screen light")]
+	[DataRow(true, "flashlight", "Camera flashlight")]
+	public async Task LightSourceSelectShowsTheSharedSetting(bool useFlashlight, string value, string label)
 	{
-		await using var provider = CreateServices();
+		var html = await RenderAsync(new()
+		{
+			[nameof(Trainer.InitialTab)] = "Settings",
+			[nameof(Trainer.Settings)] = new SignalSettings { UseFlashlight = useFlashlight }
+		}, flashlightAvailable: true);
+		StringAssert.Contains(html, $"<select value=\"{value}\">");
+		StringAssert.Contains(html, label);
+	}
+
+	private static async Task<string> RenderAsync(Dictionary<string, object?> parameters, bool flashlightAvailable = false)
+	{
+		await using var provider = CreateServices(flashlightAvailable);
 		await using var renderer = new HtmlRenderer(provider, provider.GetRequiredService<ILoggerFactory>());
 		return await renderer.Dispatcher.InvokeAsync(async () =>
 		{
@@ -104,12 +123,18 @@ public sealed class TrainerLayoutTests
 		});
 	}
 
-	private static ServiceProvider CreateServices()
+	private static ServiceProvider CreateServices(bool flashlightAvailable = false)
 	{
 		var services = new ServiceCollection();
 		services.AddSingleton<ILoggerFactory>(NullLoggerFactory.Instance);
 		services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
 		services.AddSingleton(Substitute.For<IJSRuntime>());
+		if (flashlightAvailable)
+		{
+			var flashlight = Substitute.For<INativeSignalFlashlight>();
+			flashlight.IsAvailable.Returns(true);
+			services.AddSingleton(flashlight);
+		}
 		services.AddMorseTrainer();
 		return services.BuildServiceProvider();
 	}

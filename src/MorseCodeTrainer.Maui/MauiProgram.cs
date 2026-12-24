@@ -30,6 +30,8 @@ public static class MauiProgram
 		services.AddScoped<ICapturePermission, NativeCapturePermission>();
 #if IOS
 		services.AddScoped<INativeSignalCapture, IosSignalCapture>();
+		services.AddScoped<INativePlaybackAudioSession, IosPlaybackAudioSession>();
+		services.AddScoped<INativeSignalFlashlight, IosSignalFlashlight>();
 #endif
 		services.AddMorseTrainer();
 	}

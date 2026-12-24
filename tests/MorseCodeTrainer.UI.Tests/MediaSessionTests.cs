@@ -35,6 +35,33 @@ public sealed class MediaSessionTests
 	}
 
 	[TestMethod]
+	public async Task NativePlaybackCallbacksIgnoreStaleGenerationsAndForwardCurrentUpdates()
+	{
+		var flashlight = Substitute.For<INativeSignalFlashlight>();
+		flashlight.IsAvailable.Returns(true);
+		var audioSession = Substitute.For<INativePlaybackAudioSession>();
+		await using var session = new MediaSession(_js, _permission, playbackAudioSession: audioSession, nativeFlashlight: flashlight);
+
+		await session.StopPlaybackAsync();
+		await session.SetFlashlight(true, 0);
+		await session.SetFlashlight(true, 1);
+		session.PreparePlaybackAudioSession(0);
+		session.PreparePlaybackAudioSession(1);
+
+		await flashlight.Received(1).SetEnabledAsync(false);
+		await flashlight.Received(1).SetEnabledAsync(true);
+		audioSession.Received(1).PrepareForPlayback();
+	}
+
+	[TestMethod]
+	public async Task BrowserPlaybackCallbacksWithoutNativeServicesAreNoOps()
+	{
+		await using var session = Create();
+		await session.SetFlashlight(true, 0);
+		session.PreparePlaybackAudioSession(0);
+	}
+
+	[TestMethod]
 	public async Task StopDuringModuleImportPreventsLatePlayback()
 	{
 		var import = new TaskCompletionSource<IJSObjectReference>();

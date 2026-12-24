@@ -6,6 +6,7 @@ public sealed class SignalSettings
 {
 	public bool Sound { get; set; } = true;
 	public bool Light { get; set; }
+	public bool UseFlashlight { get; set; }
 	public int WordsPerMinute { get; set; } = 15;
 	public int EffectiveWordsPerMinute { get; set; } = 12;
 	public int Frequency { get; set; } = 600;

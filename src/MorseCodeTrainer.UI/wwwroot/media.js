@@ -26,28 +26,41 @@ export function stopPlayback() {
 		node.disconnect();
 	}
 	current.gain?.disconnect();
+	for (const timer of current.flashlightTimers) clearTimeout(timer);
+	if (current.flashlight && current.callback && current.flashlightOn) {
+		current.flashlightQueue = current.flashlightQueue
+			.then(() => current.callback.invokeMethodAsync("SetFlashlight", false, current.generation))
+			.catch(() => {});
+	}
 	document
 		.getElementById("signal-lamp")
 		?.classList.remove("lit", "transmitting");
 	current.resolve();
 }
 
-export async function play(segments, sound, light, frequency, volume) {
+export async function play(segments, sound, light, frequency, volume, flashlight = false, callback = null, requestGeneration = 0) {
 	stopPlayback();
-	const generation = playbackGeneration;
+	const runGeneration = playbackGeneration;
 	const context = sound ? await audioContext() : null;
-	if (generation !== playbackGeneration) return;
-	const start = context
-		? context.currentTime + 0.08
-		: performance.now() / 1000 + 0.08;
-	const clock = () =>
-		context ? context.currentTime : performance.now() / 1000;
+	if (runGeneration !== playbackGeneration) return;
+	// Resuming Web Audio can change the shared iOS audio session. Reapply Playback
+	// after resume so WebKit cannot leave the app in the Silent-switch-sensitive mode.
+	if (sound && callback) await callback.invokeMethodAsync("PreparePlaybackAudioSession", requestGeneration);
+	if (runGeneration !== playbackGeneration) return;
+	const start = performance.now() / 1000 + 0.08;
+	const audioStart = context ? context.currentTime + 0.08 : null;
 	const state = {
 		nodes: [],
 		frame: 0,
 		timeout: 0,
 		resolve: () => {},
 		gain: null,
+		flashlight,
+		callback,
+		generation: requestGeneration,
+		flashlightOn: false,
+		flashlightTimers: [],
+		flashlightQueue: Promise.resolve(),
 	};
 	playback = state;
 	if (light)
@@ -62,6 +75,33 @@ export async function play(segments, sound, light, frequency, volume) {
 		offset = item.end;
 		return item;
 	});
+	if (flashlight && callback) {
+		let previous = false;
+		for (const segment of timeline) {
+			if (segment.on !== previous) {
+				const enabled = segment.on;
+				const due = start + segment.start;
+				state.flashlightTimers.push(setTimeout(() => {
+					if (playback !== state) return;
+					state.flashlightOn = enabled;
+					state.flashlightQueue = state.flashlightQueue
+						.then(() => callback.invokeMethodAsync("SetFlashlight", enabled, requestGeneration))
+						.catch(() => {});
+				}, Math.max(0, (due - performance.now() / 1000) * 1000)));
+				previous = segment.on;
+			}
+		}
+		if (previous) {
+			const due = start + offset;
+			state.flashlightTimers.push(setTimeout(() => {
+				if (playback !== state) return;
+				state.flashlightOn = false;
+				state.flashlightQueue = state.flashlightQueue
+					.then(() => callback.invokeMethodAsync("SetFlashlight", false, requestGeneration))
+					.catch(() => {});
+			}, Math.max(0, (due - performance.now() / 1000) * 1000)));
+		}
+	}
 	if (sound) {
 		const gain = context.createGain();
 		state.gain = gain;
@@ -73,15 +113,15 @@ export async function play(segments, sound, light, frequency, volume) {
 		state.nodes.push(oscillator);
 		// Use the audio clock for tones; animation/timer jitter cannot stretch a dot.
 		for (const segment of timeline.filter((s) => s.on)) {
-			const on = start + segment.start;
-			const off = start + segment.end;
+			const on = audioStart + segment.start;
+			const off = audioStart + segment.end;
 			gain.gain.setValueAtTime(0, on);
 			gain.gain.linearRampToValueAtTime(volume, on + 0.004);
 			gain.gain.setValueAtTime(volume, Math.max(on + 0.004, off - 0.004));
 			gain.gain.linearRampToValueAtTime(0, off);
 		}
-		oscillator.start(start);
-		oscillator.stop(start + offset + 0.01);
+		oscillator.start(audioStart);
+		oscillator.stop(audioStart + offset + 0.01);
 	}
 	await new Promise((resolve) => {
 		state.resolve = resolve;
@@ -89,7 +129,7 @@ export async function play(segments, sound, light, frequency, volume) {
 		let index = 0;
 		const animate = () => {
 			if (playback !== state) return;
-			const elapsed = clock() - start;
+			const elapsed = performance.now() / 1000 - start;
 			while (index < timeline.length && elapsed >= timeline[index].end)
 				index++;
 			lamp?.classList.toggle(
