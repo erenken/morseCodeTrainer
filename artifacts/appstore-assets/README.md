@@ -4,8 +4,10 @@
 
 - `morse-trainer-icon-master.svg` is the editable, full-color source artwork.
 - `morse-trainer-app-store-icon-1024.png` is the 1024 by 1024 PNG for App Store Connect. It has no alpha channel.
-- `morse-trainer-play-store-icon-512.png` is the 512 × 512 PNG for Google Play. It keeps transparency for Play's adaptive icon treatment.
-- The MAUI app uses `src/MorseCodeTrainer.Maui/Resources/AppIcon/appicon.svg` and `appiconfg.svg` to generate platform launcher icons.
+- `morse-trainer-play-store-icon-512.png`
+  is the 512 × 512 PNG for Google Play. It keeps transparency for Play's adaptive icon treatment.
+- The MAUI app uses `src/MorseCodeTrainer.Maui/Resources/AppIcon/appicon.svg` and `appiconfg.svg`
+  to generate platform launcher icons.
 
 ## App Store creative assets
 
