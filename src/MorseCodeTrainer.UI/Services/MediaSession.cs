@@ -73,7 +73,7 @@ public sealed class MediaSession(IJSRuntime js, ICapturePermission permission, I
 		var module = await ModuleAsync();
 		if (generation != _playbackGeneration) return;
 		if (sound) playbackAudioSession?.PrepareForPlayback();
-		if (flashlight) _callback ??= DotNetObjectReference.Create(this);
+		if (flashlight || (sound && playbackAudioSession is not null)) _callback ??= DotNetObjectReference.Create(this);
 		// A long message can exceed the default interop timeout; Stop/disposal ends its promise.
 		await module.InvokeVoidAsync("play", CancellationToken.None, segments, sound, light, frequency, volume, flashlight, _callback, generation);
 	}
@@ -96,6 +96,12 @@ public sealed class MediaSession(IJSRuntime js, ICapturePermission permission, I
 	{
 		if (nativeFlashlight is null || generation != _playbackGeneration) return;
 		await nativeFlashlight.SetEnabledAsync(enabled);
+	}
+
+	[JSInvokable]
+	public void PreparePlaybackAudioSession(int generation)
+	{
+		if (generation == _playbackGeneration) playbackAudioSession?.PrepareForPlayback();
 	}
 
 	public async Task StartCaptureAsync(CaptureKind kind, MorseTiming timing, double threshold, int frequency)

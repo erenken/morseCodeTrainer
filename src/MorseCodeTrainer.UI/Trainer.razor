@@ -38,6 +38,31 @@
 			{
 				<About />
 			}
+			else if (_tab == "Settings")
+			{
+				<section class="main-panel settings-panel" aria-label="Signal settings">
+					<div class="panel-heading"><span class="eyebrow">SIGNAL SETTINGS</span><span class="pill">Shared across your apps</span></div>
+					<fieldset disabled="@Busy"><legend>Output</legend>
+						<div class="output-options"><label><input type="checkbox" @bind="Settings.Sound" @bind:after="Settings.NotifyChanged" /> Sound</label><label><input type="checkbox" @bind="Settings.Light" @bind:after="Settings.NotifyChanged" /> Light</label></div>
+						@if (Media.CanFlashlight)
+						{
+							<label>Light source<select value="@LightSource" @onchange="LightSourceChanged"><option value="screen">Screen light</option><option value="flashlight">Camera flashlight</option></select></label>
+							<p class="hint">The rear camera LED flashes with the signal. Start at a slower speed for clearer flashes.</p>
+						}
+					</fieldset>
+					<div class="settings-grid">
+						<fieldset disabled="@Busy"><legend>Timing</legend>
+							<label>Character speed <span>@Settings.WordsPerMinute WPM</span><input type="range" min="5" max="40" @bind="Settings.WordsPerMinute" @bind:after="CharacterSpeedChanged" /></label>
+							<label>Effective speed <span>@Settings.EffectiveWordsPerMinute WPM</span><input type="range" min="5" max="@Settings.WordsPerMinute" @bind="Settings.EffectiveWordsPerMinute" @bind:after="Settings.NotifyChanged" /></label>
+							<p class="hint">Lower effective speed adds space between letters without slowing their rhythm.</p>
+						</fieldset>
+						<fieldset disabled="@Busy"><legend>Tone</legend>
+							<label>Frequency <span>@Settings.Frequency Hz</span><input type="range" min="200" max="1500" step="25" @bind="Settings.Frequency" @bind:after="Settings.NotifyChanged" /></label>
+							<label>Volume <span>@((Settings.Volume * 100).ToString("0"))%</span><input type="range" min="0" max="0.6" step="0.01" @bind="Settings.Volume" @bind:after="Settings.NotifyChanged" /></label>
+						</fieldset>
+					</div>
+				</section>
+			}
 			else
 			{
 				<div class="studio-grid">
@@ -86,7 +111,7 @@
 								<p class="hint">Start at 5–12 WPM; camera frame rate limits fast signals.</p>
 							}
 							<label>Detection threshold <span>@_threshold.ToString("0.00")</span><input type="range" min="0.05" max="0.95" step="0.01" @bind="_threshold" disabled="@Busy" /></label>
-							<div class="meter" role="meter" aria-label="Signal level" aria-valuemin="0" aria-valuemax="1" aria-valuenow="@Media.Level"><span style="width: @((Media.Level * 100).ToString("0", System.Globalization.CultureInfo.InvariantCulture))%"></span></div>
+							<meter class="meter" min="0" max="1" value="@Media.Level" aria-label="Signal level"></meter>
 							<p class="hint">Set the threshold above the idle level and below the signal peak. Only the selected tone band or center brightness is analyzed.</p>
 							<div class="button-row"><button class="primary" disabled="@Busy" @onclick="StartCapture">● Start receiving</button><button class="stop-receiving" disabled="@(!Media.IsCapturing)" @onclick="StopCapture">Stop receiving</button></div>
 							<div class="translation-output transcript" aria-live="polite"><span class="eyebrow">LIVE TRANSCRIPT</span><p>@(Media.Transcript.Length == 0 ? "Waiting for a signal…" : Media.Transcript)</p><code>@Media.PendingSymbol</code></div>
@@ -98,24 +123,13 @@
 							<h2>Every character has a rhythm.</h2><p>A dash lasts three dots. Leave one dot between elements, three between letters, and seven between words.</p>
 							<div class="alphabet-grid">@foreach (var symbol in MorseAlphabet.Symbols) { <button disabled="@Busy" @onclick="() => Play(symbol.Key.ToString())"><strong>@symbol.Key</strong><code>@symbol.Value</code></button> }</div>
 						}
+					<button class="stop-button" disabled="@(!_playing)" @onclick="StopPlayback">Stop playback</button>
 					</section>
 					<aside class="control-panel">
-						<div class="panel-heading"><span class="eyebrow">SIGNAL SETTINGS</span><span class="settings-icon">≋</span></div>
-						<div id="signal-lamp" class="signal-lamp" aria-label="Morse signal light"><div class="lamp-center">• − •</div><span>@(_playing ? "SIGNAL IN PROGRESS" : "SIGNAL PREVIEW")</span></div>
-						<fieldset disabled="@Busy"><legend>Output</legend><div class="output-options"><label><input type="checkbox" @bind="Settings.Sound" /> Sound</label><label><input type="checkbox" @bind="Settings.Light" /> Light</label></div>
-						@if (Media.CanFlashlight)
-						{
-							<label>Light source<select @bind="LightSource"><option value="false">Screen light</option><option value="true">Camera flashlight</option></select></label>
-							<p class="hint">The rear camera LED flashes with the signal. Start at a slower speed for clearer flashes.</p>
-						}
-						<label>Character speed <span>@Settings.WordsPerMinute WPM</span><input type="range" min="5" max="40" @bind="Settings.WordsPerMinute" @bind:after="Settings.ClampEffectiveSpeed" /></label>
-						<label>Effective speed <span>@Settings.EffectiveWordsPerMinute WPM</span><input type="range" min="5" max="@Settings.WordsPerMinute" @bind="Settings.EffectiveWordsPerMinute" /></label>
-						<p class="hint">Lower effective speed adds space between letters without slowing their rhythm.</p>
-						<label>Tone <span>@Settings.Frequency Hz</span><input type="range" min="200" max="1500" step="25" @bind="Settings.Frequency" /></label>
-						<label>Volume <span>@((Settings.Volume * 100).ToString("0"))%</span><input type="range" min="0" max="0.6" step="0.01" @bind="Settings.Volume" /></label></fieldset>
-						<button class="stop-button" disabled="@(!_playing)" @onclick="StopPlayback">■ Stop playback</button>
-						<p class="hint light-note">The selected light output flashes with the signal. Use sound if you’re sensitive to flashing light.</p>
-					</aside>
+	<div class="panel-heading"><span class="eyebrow">SIGNAL PREVIEW</span></div>
+	<div id="signal-lamp" class="signal-lamp" aria-label="Morse signal light"><div class="lamp-center">• − •</div><span>@(_playing ? "SIGNAL IN PROGRESS" : "SIGNAL PREVIEW")</span></div>
+	<p class="hint light-note">The selected light output flashes with the signal. Use sound if you are sensitive to flashing light.</p>
+</aside>
 				</div>
 			}
 			<div class="bottom-note"><span>• • • &nbsp; − − − &nbsp; • • •</span><p>Small signals. Endless possibilities.</p><span>LEARN AT YOUR OWN PACE</span></div>
@@ -127,7 +141,7 @@
 	[Parameter] public string InitialTab { get; set; } = "Practice";
 	[Parameter] public bool UseNativeNavigation { get; set; }
 	[Parameter] public SignalSettings Settings { get; set; } = new();
-	private readonly string[] _tabs = ["Practice", "Translate", "Receive", "Reference", "About"];
+	private readonly string[] _tabs = ["Practice", "Translate", "Receive", "Reference", "Settings", "About"];
 	private string _tab = "Practice", _alphabet = "ETANIM", _challenge = "", _answer = "";
 	private string _message = "HELLO WORLD", _translated = "", _conversion = "encode";
 	private string? _error;
@@ -138,14 +152,12 @@
 	private TrainingResult? _result;
 	private bool Busy => _playing || _starting || Media.IsCapturing;
 	// A select must bind a string that exactly matches one of its option values.
-	private string LightSource
-	{
-		get => Settings.UseFlashlight ? "true" : "false";
-		set => Settings.UseFlashlight = value == "true";
-	}
-	private string Heading => _tab switch { "Translate" => "Make yourself heard.", "Receive" => "Catch the signal.", "Reference" => "Know the code.", "About" => "About Morse Code Trainer", _ => "A rhythm worth learning." };
-	private string Description => _tab switch { "Translate" => "Turn a thought into dots, dashes, sound, and light.", "Receive" => "Decode Morse from the world around you, in real time.", "Reference" => "Your field guide to International Morse code.", "About" => "A myNOC LLC application for learning the universal language of dots and dashes.", _ => "Build your Morse skills, one sound and one flash at a time." };
-	private static string TabIcon(string tab) => tab switch { "Practice" => "◉", "Translate" => "⇄", "Receive" => "⌁", "About" => "ⓘ", _ => "▦" };
+	private string LightSource => Settings.UseFlashlight ? "flashlight" : "screen";
+	private void LightSourceChanged(ChangeEventArgs args) { Settings.UseFlashlight = args.Value?.ToString() == "flashlight"; Settings.NotifyChanged(); }
+	private void CharacterSpeedChanged() { Settings.ClampEffectiveSpeed(); Settings.NotifyChanged(); }
+	private string Heading => _tab switch { "Translate" => "Make yourself heard.", "Receive" => "Catch the signal.", "Reference" => "Know the code.", "Settings" => "Tune your signal.", "About" => "About Morse Code Trainer", _ => "A rhythm worth learning." };
+	private string Description => _tab switch { "Translate" => "Turn a thought into dots, dashes, sound, and light.", "Receive" => "Decode Morse from the world around you, in real time.", "Reference" => "Your field guide to International Morse code.", "Settings" => "Choose how Morse Code Trainer sounds and flashes across your devices.", "About" => "A myNOC LLC application for learning the universal language of dots and dashes.", _ => "Build your Morse skills, one sound and one flash at a time." };
+	private static string TabIcon(string tab) => tab switch { "Practice" => "◉", "Translate" => "⇄", "Receive" => "⌁", "Settings" => "⚙", "About" => "ⓘ", _ => "▦" };
 	protected override void OnInitialized() { _tab = _tabs.Contains(InitialTab) ? InitialTab : "Practice"; Media.Changed += MediaChanged; Settings.Changed += MediaChanged; NewChallenge(); }
 	private void MediaChanged() { if (!_disposed) _ = InvokeAsync(StateHasChanged); }
 	private async Task ChangeTab(string tab)

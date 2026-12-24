@@ -13,4 +13,9 @@
 		<p>Training and decoding happen on your device. The app does not upload your recordings, video, or transcripts.</p>
 	</div>
 	<p class="about-copyright">Copyright © 2026 myNOC LLC. All rights reserved.</p>
+	<p class="app-version">Version @AppVersion</p>
 </section>
+
+@code {
+	private static string AppVersion => typeof(About).Assembly.GetName().Version?.ToString(3) ?? "Unknown";
+}

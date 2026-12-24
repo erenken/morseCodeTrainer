@@ -14,7 +14,7 @@ public sealed class MobileShell : Shell
 		FlyoutBehavior = FlyoutBehavior.Disabled;
 		var settings = new SignalSettings();
 		var tabs = new TabBar();
-		foreach (var section in new[] { "Practice", "Translate", "Receive", "Reference", "About" })
+		foreach (var section in new[] { "Practice", "Translate", "Receive", "Reference", "Settings", "About" })
 		{
 			var tab = new Tab { Title = section, Icon = $"tab_{section.ToLowerInvariant()}.png", Route = section.ToLowerInvariant() };
 			tab.Items.Add(new ShellContent

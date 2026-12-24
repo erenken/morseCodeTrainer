@@ -26,8 +26,12 @@ export function stopPlayback() {
 		node.disconnect();
 	}
 	current.gain?.disconnect();
-	if (current.flashlight && current.callback)
-		current.callback.invokeMethodAsync("SetFlashlight", false, current.generation).catch(() => {});
+	for (const timer of current.flashlightTimers) clearTimeout(timer);
+	if (current.flashlight && current.callback) {
+		current.flashlightQueue = current.flashlightQueue
+			.then(() => current.callback.invokeMethodAsync("SetFlashlight", false, current.generation))
+			.catch(() => {});
+	}
 	document
 		.getElementById("signal-lamp")
 		?.classList.remove("lit", "transmitting");
@@ -38,6 +42,10 @@ export async function play(segments, sound, light, frequency, volume, flashlight
 	stopPlayback();
 	const runGeneration = playbackGeneration;
 	const context = sound ? await audioContext() : null;
+	if (runGeneration !== playbackGeneration) return;
+	// Resuming Web Audio can change the shared iOS audio session. Reapply Playback
+	// after resume so WebKit cannot leave the app in the Silent-switch-sensitive mode.
+	if (sound && callback) await callback.invokeMethodAsync("PreparePlaybackAudioSession", requestGeneration);
 	if (runGeneration !== playbackGeneration) return;
 	const start = performance.now() / 1000 + 0.08;
 	const audioStart = context ? context.currentTime + 0.08 : null;
@@ -51,6 +59,8 @@ export async function play(segments, sound, light, frequency, volume, flashlight
 		callback,
 		generation: requestGeneration,
 		flashlightOn: false,
+		flashlightTimers: [],
+		flashlightQueue: Promise.resolve(),
 	};
 	playback = state;
 	if (light)
@@ -65,6 +75,33 @@ export async function play(segments, sound, light, frequency, volume, flashlight
 		offset = item.end;
 		return item;
 	});
+	if (flashlight && callback) {
+		let previous = false;
+		for (const segment of timeline) {
+			if (segment.on !== previous) {
+				const enabled = segment.on;
+				const due = start + segment.start;
+				state.flashlightTimers.push(setTimeout(() => {
+					if (playback !== state) return;
+					state.flashlightOn = enabled;
+					state.flashlightQueue = state.flashlightQueue
+						.then(() => callback.invokeMethodAsync("SetFlashlight", enabled, requestGeneration))
+						.catch(() => {});
+				}, Math.max(0, (due - performance.now() / 1000) * 1000)));
+				previous = segment.on;
+			}
+		}
+		if (previous) {
+			const due = start + offset;
+			state.flashlightTimers.push(setTimeout(() => {
+				if (playback !== state) return;
+				state.flashlightOn = false;
+				state.flashlightQueue = state.flashlightQueue
+					.then(() => callback.invokeMethodAsync("SetFlashlight", false, requestGeneration))
+					.catch(() => {});
+			}, Math.max(0, (due - performance.now() / 1000) * 1000)));
+		}
+	}
 	if (sound) {
 		const gain = context.createGain();
 		state.gain = gain;
@@ -95,11 +132,6 @@ export async function play(segments, sound, light, frequency, volume, flashlight
 			const elapsed = performance.now() / 1000 - start;
 			while (index < timeline.length && elapsed >= timeline[index].end)
 				index++;
-			const flashlightOn = Boolean(flashlight && elapsed >= 0 && timeline[index]?.on);
-			if (flashlightOn !== state.flashlightOn) {
-				state.flashlightOn = flashlightOn;
-				callback?.invokeMethodAsync("SetFlashlight", flashlightOn, requestGeneration).catch(() => {});
-			}
 			lamp?.classList.toggle(
 				"lit",
 				Boolean(light && elapsed >= 0 && timeline[index]?.on),

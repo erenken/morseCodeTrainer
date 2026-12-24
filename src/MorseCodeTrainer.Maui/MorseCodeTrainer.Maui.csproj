@@ -10,7 +10,7 @@
 		<ApplicationTitle>Morse Code Trainer</ApplicationTitle>
 		<ApplicationId>com.mynoc.morsecodetrainer</ApplicationId>
 		<ApplicationDisplayVersion>0.1.0</ApplicationDisplayVersion>
-		<ApplicationVersion>2</ApplicationVersion>
+		<ApplicationVersion>4</ApplicationVersion>
 		<WindowsPackageType>None</WindowsPackageType>
 		<!-- Current stable release and two preceding major releases; reviewed 2026-10-17. See README. -->
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">18.0</SupportedOSPlatformVersion>

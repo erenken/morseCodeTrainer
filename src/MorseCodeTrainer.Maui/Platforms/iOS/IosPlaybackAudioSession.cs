@@ -10,7 +10,7 @@ public sealed class IosPlaybackAudioSession : INativePlaybackAudioSession
 	public void PrepareForPlayback()
 	{
 		var session = AVAudioSession.SharedInstance();
-		session.SetCategory(AVAudioSessionCategory.Playback, AVAudioSessionCategoryOptions.MixWithOthers, out var categoryError);
+		session.SetCategory(AVAudioSessionCategory.Playback, (AVAudioSessionCategoryOptions)0, out var categoryError);
 		if (categoryError is not null) throw new InvalidOperationException($"Unable to configure audio playback: {categoryError.LocalizedDescription}");
 		session.SetActive(true, out var activeError);
 		if (activeError is not null) throw new InvalidOperationException($"Unable to activate audio playback: {activeError.LocalizedDescription}");
