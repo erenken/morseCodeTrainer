@@ -9,10 +9,10 @@
 
 ## App Store creative assets
 
-- `morse-trainer-header-3840x1646-opaque.png` is an opaque RGB PNG at Apple's 21:9 product page
-  header size (3840 by 1646).
-- `morse-trainer-search-1920x1280-opaque.png` is an opaque RGB PNG at Apple's 3:2 search results
-  size (1920 by 1280).
+- `morse-trainer-header-3840x1646-opaque.png`
+  is an opaque RGB PNG at Apple's 21:9 product page header size (3840 by 1646).
+- `morse-trainer-search-1920x1280-opaque.png`
+  is an opaque RGB PNG at Apple's 3:2 search results size (1920 by 1280).
 - The original `morse-trainer-header-3840x1646.png` and `morse-trainer-search-1920x1280.png`
   files are preserved as supplied. Use the `-opaque` exports for App Store Connect; Apple's creative
   image uploads reject PNGs with alpha channels, even when the transparent pixels are not visible.
